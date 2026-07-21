@@ -1,0 +1,192 @@
+================================================================================
+ JOB / INTERNSHIP PORTALS — SCRAPEABILITY ANALYSIS (no paid API key required)
+ Compiled: 2026-07-11 | For: date-range job/internship scraper (India + global)
+================================================================================
+
+PURPOSE
+  A researched, honest map of portals we can pull job/internship postings from
+  WITHOUT buying an official API. Ranked by how realistic scraping actually is.
+  Feeds the scraper we build next (scrape jobs posted between date X and date Y).
+
+--------------------------------------------------------------------------------
+HONEST REALITY CHECK (read this before "cover ALL jobs")
+--------------------------------------------------------------------------------
+  1. "All jobs from all portals" is not achievable with any single method.
+     Coverage = aggregating many sources. This file is that aggregation plan.
+
+  2. The BIGGEST, most reliable no-API source is NOT the famous job boards.
+     It is the public JSON/XML feeds that Applicant Tracking Systems (ATS)
+     expose per-company (Greenhouse, Lever, Ashby, Workable, SmartRecruiters,
+     Recruitee, Personio, Workday). These need NO key, NO proxy, NO browser —
+     but you query them company-by-company using the company's board "slug".
+     -> Real work here is building/collecting the list of company slugs.
+
+  3. The famous portals people think of first — LinkedIn, Indeed, Naukri,
+     Glassdoor — are the HARDEST and most legally risky. As of 2025-2026 they
+     run layered anti-bot (Cloudflare + DataDome + proprietary fingerprinting).
+     In-house scrapers get blocked within a handful of requests without
+     rotating residential proxies + real-browser fingerprints. Many also
+     prohibit scraping in their Terms of Service. Treat these as "last mile,
+     expensive, brittle" — not the backbone.
+
+  4. DATE RANGE ("from date to date"): almost NO portal lets you query an
+     arbitrary start/end date at the source. The practical pattern is:
+       (a) sort by newest / use "posted in last N days" filter to narrow, then
+       (b) parse each posting's date and filter to [start, end] in our code.
+     Some feeds give exact epoch/ISO timestamps (easy); others give fuzzy
+     "3 days ago" / "30+ days ago" (approximate — we compute from scrape date).
+
+  5. LEGAL/ToS: scrape only public pages, respect robots.txt where it matters,
+     rate-limit politely, cache, and don't redistribute copyrighted descriptions
+     wholesale. Prefer sources that publish feeds for exactly this purpose
+     (tier 1). This list is for a personal aggregator, not resale.
+
+  DIFFICULTY LEGEND:  [E]=easy(HTTP+JSON)  [M]=medium(HTML/mobile parse)
+                      [H]=hard(JS render / proxies / anti-bot / ToS risk)
+
+================================================================================
+ TIER 1 — PUBLIC JSON / XML / RSS FEEDS  (no key, no browser)  ★ BACKBONE ★
+================================================================================
+
+--- 1A. REMOTE-JOB BOARDS with open feeds (global, great date data) -------------
+RemoteOK            [E]  https://remoteok.com/api
+                         Public JSON, whole board in one call, epoch timestamps
+                         (exact date filtering), skill tags. Set a real UA.
+Remotive            [E]  https://remotive.com/api/remote-jobs
+                         Free JSON, category + search filters, ISO dates.
+Jobicy              [E]  https://jobicy.com/api/v2/remote-jobs
+                         Free JSON, up to 50/req, region/industry/tag, salary.
+Himalayas           [E]  https://himalayas.app/jobs/api  (list)
+                         https://himalayas.app/jobs/api/search  (filtered)
+                         JSON, max 20/req (since Mar 2025), pubDate timestamps.
+Arbeitnow           [E]  https://www.arbeitnow.com/api/job-board-api
+                         Free JSON, Europe + remote, page pagination, created_at.
+We Work Remotely    [E]  https://weworkremotely.com/remote-jobs.rss
+                         Official RSS (also per-category .rss). pubDate present.
+Jobicy RSS / WWR    [E]  RSS mirrors — good low-effort fallback ingestion.
+
+--- 1B. ATS PUBLIC ENDPOINTS (per-company; NO key) — HUGE aggregate coverage ---
+   Pattern: you need each company's board token/slug, then hit its feed.
+   Build the slug list from levels.fyi, company career pages, awesome-lists,
+   or by crawling "boards.greenhouse.io/<slug>" style links.
+
+Greenhouse   [E]  https://boards-api.greenhouse.io/v1/boards/{slug}/jobs?content=true
+                  Also job detail: /v1/boards/{slug}/jobs/{id}. updated_at dates.
+Lever        [E]  https://api.lever.co/v0/postings/{slug}?mode=json
+                  Source-side filters: team, location, commitment. createdAt epoch.
+Ashby        [E]  https://api.ashbyhq.com/posting-api/job-board/{slug}
+                  Add ?includeCompensation=true for salary. publishedDate.
+Workable     [E]  https://apply.workable.com/api/v1/widget/accounts/{slug}?details=true
+                  (also .../accounts/{slug}/jobs). published_on dates.
+SmartRecruiters [E] https://api.smartrecruiters.com/v1/companies/{slug}/postings
+                  Public Posting API, no key, releasedDate. Paginated (limit/offset).
+Recruitee    [E]  https://{slug}.recruitee.com/api/offers/
+                  Full descriptions + salary in one call. published_at.
+Personio     [E]  https://{slug}.jobs.personio.de/xml?language=en
+                  Public XML feed per customer. createdAt.
+Workday      [M]  https://{tenant}.wd{n}.myworkdayjobs.com/wday/cxs/{tenant}/{site}/jobs
+                  POST JSON body {searchText,limit,offset}. Powers many big cos
+                  (returns postedOn as "Posted N Days Ago" — approximate).
+Teamtailor / Recruitee / Ashby also embed via similar public widgets.
+
+--- 1C. Government / official (usually scrape-friendly, authoritative) ----------
+USAJOBS (US gov)    [E]  https://data.usajobs.gov/api/search  (free, email+key
+                         header — free registration, effectively no-cost API) +
+                         RSS/exports. PublicationStartDate for date filtering.
+EURES (EU)          [M]  https://ec.europa.eu/eures  — EU-wide public portal.
+India NCS           [M]  https://www.ncs.gov.in  (National Career Service, govt).
+India — UPSC/SSC/state PSC & PSU boards [M] — static HTML notice pages; good for
+                         govt-job/internship notifications (date-stamped).
+data.gov / open-data job datasets [E] — bulk CSV where available.
+
+================================================================================
+ TIER 2 — SCRAPEABLE HTML / MOBILE ENDPOINTS  (medium effort, watch ToS)
+================================================================================
+INDIA-focused
+Internshala   [M]  https://internshala.com/internships/ (+ /jobs/)
+                   India's largest internship/fresher board (~7k+ live). Parse
+                   search result HTML (Cheerio/BeautifulSoup), then detail pages
+                   for start date / apply-by / stipend. Lightweight, no browser.
+TimesJobs     [M]  https://www.timesjobs.com/candidate/job-search.html?...
+                   Server-rendered HTML list; also a mobile REST endpoint that
+                   accepts anonymous requests with a normal UA (no proxy).
+Hirist        [M]  https://www.hirist.tech  — tech jobs, HTML listing pages.
+IIMJobs       [M]  https://www.iimjobs.com  — management roles, similar structure.
+Freshersworld[M]   https://www.freshersworld.com  — fresher/intern + govt jobs.
+Cutshort      [M]  https://cutshort.io  — startup roles, HTML/JSON-ish.
+Wellfound (AngelList Talent) [H] https://wellfound.com — startup jobs; JS-heavy,
+                   login-walled for many views. Harder than it looks.
+Unstop (D2C/Dare2Compete) [M] https://unstop.com — internships, competitions,
+                   hackathons; has JSON XHR endpoints behind the SPA.
+
+GLOBAL / niche (often static or simple JSON behind the page)
+Y Combinator Jobs [M]  https://www.ycombinator.com/jobs  (Work at a Startup) —
+                   startup roles; XHR JSON behind SPA.
+Hacker News "Who is Hiring" [E] via Algolia HN API:
+                   https://hn.algolia.com/api/v1/search?tags=comment&query=...
+                   Monthly threads; parse comments. Exact created_at timestamps.
+Stack Overflow / Stack Exchange Talent [M] (reduced since Jobs shutdown).
+Dice          [H]  https://www.dice.com  — US tech; JSON XHR but bot-protected.
+GitHub / awesome-jobs repos [E] — some communities post jobs as issues/markdown.
+Company "careers" pages [M] — many are just a Tier-1 ATS embed; detect & route
+                   to the right ATS feed above (highest-value fallback).
+
+================================================================================
+ TIER 3 — HARD / ANTI-BOT / ToS-RESTRICTED  (browser + proxies; brittle)
+================================================================================
+   Only pursue after Tier 1+2. Need Playwright/Selenium with stealth, rotating
+   residential proxies, and human-like pacing. Expect breakage & possible ToS
+   violations. Low reliability, high maintenance.
+
+Naukri.com    [H]  India's largest (500k+ listings). Heavy anti-bot; has internal
+                   JSON search APIs but fingerprinted. Highest India value / cost.
+Indeed        [H]  Cloudflare WAF + proprietary bot layer + fingerprinting.
+                   Blocks fast without residential proxies. Global coverage.
+LinkedIn      [H]  Aggressive detection; ToS explicitly forbids scraping; legal
+                   history (hiQ v. LinkedIn). Public guest job pages exist but
+                   are rate-limited/fingerprinted. Highest risk.
+Glassdoor     [H]  DataDome-class protection + login walls.
+Foundit (ex-Monster India) [H]  Anti-bot; some JSON endpoints, guarded.
+Shine.com     [H]  India board; moderate-to-hard protection.
+Google for Jobs [H] Not a portal — aggregated SERP widget; no clean feed, ToS.
+Wellfound (if not doable in T2) [H].
+
+================================================================================
+ RECOMMENDED SCRAPER STRATEGY (build order)
+================================================================================
+  PHASE 1 (fast wins, ~80% of easy volume):
+    - Ingest Tier 1A remote feeds (RemoteOK, Remotive, Jobicy, Himalayas,
+      Arbeitnow, WWR RSS). Exact dates -> clean [start,end] filtering.
+    - Ingest Tier 1B ATS feeds over a curated company-slug list (start ~100-500
+      Indian + global companies; grow over time). This alone is thousands/day.
+  PHASE 2 (India breadth):
+    - Add Internshala + TimesJobs (Tier 2) HTML/mobile parsers.
+    - Add Unstop + HN "Who is Hiring" (Algolia API).
+  PHASE 3 (optional, high-cost):
+    - Only if needed: Naukri/Indeed via Playwright+proxies (accept brittleness).
+
+  COMMON OUTPUT SCHEMA (normalize every source to this):
+    source, job_id, title, company, location, remote(bool), category,
+    posted_date(ISO), apply_url, description, salary, tags, scraped_at
+
+  DATE FILTER: keep rows where start_date <= posted_date <= end_date.
+  DEDUP: by (normalized title + company) or apply_url hash across sources.
+
+  STACK: Python 3.13 + httpx (async) + selectolax/BeautifulSoup for HTML +
+         Playwright only for Tier 3 + polite rate limiting + SQLite/CSV output
+         (and we can push results straight into your Google Sheet via the
+         Sheets MCP we just set up).
+
+================================================================================
+ SOURCES (research, 2025-2026)
+================================================================================
+  ATS public endpoints: cavuno.com/blog/ats-platforms-public-job-posting-apis,
+    developers.greenhouse.io/job-board.html, fantastic.jobs/ats/*,
+    developers.smartrecruiters.com
+  Remote feeds: RemoteOK /api, Remotive /api, github.com/Jobicy/remote-jobs-api,
+    himalayas.app/api, arbeitnow.com/blog/job-board-api
+  Anti-bot state: scrapeops.io playbooks, brightdata.com/blog (Indeed scrapers),
+    scrapfly.io best-anti-bot-bypass-tools, tendem.ai anti-bot guide
+  India boards: Internshala/TimesJobs scraper listings (apify.com), publicapis.dev/category/jobs
+  Gov: developer.usajobs.gov, ec.europa.eu/eures, ncs.gov.in
+================================================================================

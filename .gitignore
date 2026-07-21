@@ -1,0 +1,49 @@
+# OS / IDE metadata
+.DS_Store
+.vscode/
+.idea/
+.claude/
+.vercel/
+
+# Python caching & testing
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Databases
+*.db
+*.db-shm
+*.db-wal
+data/*.db
+data/*.db-shm
+data/*.db-wal
+
+# Sheet IDs state files
+.jobfight_*_sheet_id
+.jobfight_sheet_id
+
+# Frontend build & dependencies
+node_modules/
+dist/
+*.tsbuildinfo
+
+# Environment & secrets
+.env
+.env.local
+.env.*.local
+.jobfight_smtp_pass
+
+# Local logs & personalized send logs
+personalized_mail.txt
+personalized_mail.txt.bak
+hold_personalized_mail.txt
+aiml_send_batch.txt
+
+# Temporary / backup files
+out/
+*.tmp
+*.bak

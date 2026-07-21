@@ -1,0 +1,12 @@
+# Tier 1A remote-feeds fresher pipeline
+httpx>=0.27
+feedparser>=6.0.11
+python-dateutil>=2.9
+beautifulsoup4>=4.12
+lxml>=5.0
+# Hardened XML parsing for the Personio adapter (XXE / entity-expansion safe).
+defusedxml>=0.7
+# Google Sheets output (reuses the OAuth token from the mcp-google-sheets setup)
+google-api-python-client>=2.130
+google-auth>=2.30
+google-auth-oauthlib>=1.2

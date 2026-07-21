@@ -1,0 +1,93 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: dark;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  @apply bg-space font-mono text-white antialiased;
+  overflow-x: hidden;
+}
+
+/* Deep-space page backdrop: stars + Earth-atmosphere glow arc bottom-right. */
+.space-bg {
+  background:
+    radial-gradient(1200px 700px at 85% 108%, rgba(90,160,242,0.16), transparent 60%),
+    radial-gradient(900px 500px at 88% 100%, rgba(246,196,69,0.10), transparent 55%),
+    radial-gradient(700px 600px at 10% -10%, rgba(255,90,60,0.10), transparent 60%),
+    #070A12;
+}
+
+@layer components {
+  .container-x {
+    @apply mx-auto w-full max-w-6xl px-5 sm:px-8;
+  }
+  .eyebrow {
+    @apply inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.28em] text-rose;
+  }
+  .chip {
+    @apply inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] px-4 py-2 text-[13px] font-medium text-ash shadow-ring backdrop-blur;
+  }
+  .glass {
+    @apply rounded-3xl border border-white/10 bg-white/[0.04] shadow-card backdrop-blur-xl;
+    box-shadow: inset 0 1px 0 0 rgba(255,255,255,0.05), 0 30px 80px -30px rgba(0,0,0,0.8);
+  }
+  .btn-primary {
+    @apply inline-flex items-center justify-center gap-2 rounded-2xl bg-coral px-7 py-3.5 text-[14px] font-semibold text-white
+           shadow-glow transition-all duration-300 hover:-translate-y-0.5 hover:bg-[#ff6a4f] active:translate-y-0;
+  }
+  .btn-ghost {
+    @apply inline-flex items-center justify-center gap-2 rounded-2xl border border-white/10 bg-white/[0.04] px-6 py-3.5
+           text-[14px] font-semibold text-white transition-all duration-300 hover:border-white/25 hover:-translate-y-0.5;
+  }
+  .field {
+    @apply w-full rounded-2xl border border-white/10 bg-black/30 px-4 py-3.5 text-[14px] text-white
+           placeholder:text-ash/60 outline-none transition focus:border-coral/60 focus:ring-2 focus:ring-coral/20;
+  }
+  /* layered "ghost" outline headline word (like tf2cart) */
+  .ghost-word {
+    color: transparent;
+    -webkit-text-stroke: 1.5px rgba(255,255,255,0.22);
+  }
+  .grad-text {
+    @apply bg-gradient-to-r from-coral via-rose to-azure bg-clip-text text-transparent;
+  }
+}
+
+.marquee-track:hover { animation-play-state: paused; }
+
+.edge-fade {
+  -webkit-mask-image: linear-gradient(to right, transparent, black 7%, black 93%, transparent);
+  mask-image: linear-gradient(to right, transparent, black 7%, black 93%, transparent);
+}
+
+/* tiny starfield dots */
+.stars::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image:
+    radial-gradient(1px 1px at 20% 30%, rgba(255,255,255,0.6), transparent),
+    radial-gradient(1px 1px at 60% 70%, rgba(255,255,255,0.5), transparent),
+    radial-gradient(1px 1px at 80% 20%, rgba(255,255,255,0.4), transparent),
+    radial-gradient(1px 1px at 35% 80%, rgba(255,255,255,0.5), transparent),
+    radial-gradient(1.5px 1.5px at 90% 60%, rgba(255,255,255,0.5), transparent),
+    radial-gradient(1px 1px at 12% 62%, rgba(255,255,255,0.4), transparent);
+  opacity: 0.5;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
